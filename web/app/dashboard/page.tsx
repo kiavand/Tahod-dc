@@ -9,6 +9,9 @@ const roleLabels: Record<string, string> = {
   member: 'عضو',
 }
 
+const linkCls =
+  'mb-3 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600'
+
 export default async function DashboardPage() {
   const supabase = await createClient()
   const {
@@ -33,19 +36,41 @@ export default async function DashboardPage() {
     )
   }
 
+  const { count: introCount } = await supabase
+    .from('supervisor_assignments')
+    .select('id', { count: 'exact', head: true })
+    .eq('supervisor_id', user.id)
+    .eq('is_introducer', true)
+    .is('ended_at', null)
+
+  const isAdmin = profile.role === 'super_admin'
+  const hasCalendar = profile.role === 'supervisor' || (introCount ?? 0) > 0
+
   return (
     <main className="mx-auto max-w-md px-4 py-12">
       <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-200">
         <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {profile.full_name}</h1>
         <p className="mb-6 text-sm text-brand-600">نقش شما: {roleLabels[profile.role] ?? profile.role}</p>
-        {profile.role === 'super_admin' && (
-          <Link
-            href="/admin/users"
-            className="mb-4 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600"
-          >
-            مدیریت کاربران
+
+        {isAdmin && (
+          <>
+            <Link href="/admin/users" className={linkCls}>
+              مدیریت کاربران
+            </Link>
+            <Link href="/admin/assignments" className={linkCls}>
+              معرف و بالاسری مسئول
+            </Link>
+            <Link href="/calendar" className={linkCls}>
+              تقویم‌ها
+            </Link>
+          </>
+        )}
+        {!isAdmin && hasCalendar && (
+          <Link href="/calendar" className={linkCls}>
+            تقویم من
           </Link>
         )}
+
         <LogoutButton />
       </div>
     </main>
