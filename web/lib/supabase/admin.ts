@@ -1,0 +1,10 @@
+import { createClient } from '@supabase/supabase-js'
+
+// فقط در کد سرور استفاده شود؛ هرگز در فایل‌های 'use client' وارد نشود.
+export function createAdminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SECRET_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+}

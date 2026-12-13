@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import LogoutButton from './logout-button'
@@ -37,6 +38,14 @@ export default async function DashboardPage() {
       <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-200">
         <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {profile.full_name}</h1>
         <p className="mb-6 text-sm text-brand-600">نقش شما: {roleLabels[profile.role] ?? profile.role}</p>
+        {profile.role === 'super_admin' && (
+          <Link
+            href="/admin/users"
+            className="mb-4 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600"
+          >
+            مدیریت کاربران
+          </Link>
+        )}
         <LogoutButton />
       </div>
     </main>
