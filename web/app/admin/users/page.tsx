@@ -27,6 +27,9 @@ export default async function UsersPage() {
     <main className="mx-auto max-w-2xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold text-brand-700">مدیریت کاربران</h1>
+        <Link href="/admin/assignments" className="text-sm text-brand-600 underline">
+          معرف و بالاسری مسئول
+        </Link>
         <Link href="/dashboard" className="text-sm text-brand-600 underline">
           بازگشت
         </Link>
