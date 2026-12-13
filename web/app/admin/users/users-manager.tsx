@@ -19,13 +19,14 @@ const roleLabels: Record<string, string> = {
 }
 
 const inputCls =
-  'w-full rounded-xl border border-brand-200 px-3 py-2.5 outline-none focus:border-brand-500'
+  'w-full rounded-xl border border-brand-200 px-3 py-2.5 outline-none focus:border-brand-500 disabled:bg-brand-50 disabled:text-brand-600'
 
 export default function UsersManager({ users, currentId }: { users: U[]; currentId: string }) {
   const router = useRouter()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [resetFor, setResetFor] = useState<string | null>(null)
+  const [editFor, setEditFor] = useState<string | null>(null)
   const [newPass, setNewPass] = useState('')
 
   async function call(url: string, method: string, body: unknown, okText: string) {
@@ -93,6 +94,19 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
     }
   }
 
+  async function saveEdit(e: React.FormEvent<HTMLFormElement>, u: U) {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const body: Record<string, unknown> = {
+      full_name: d.get('full_name'),
+      phone: d.get('phone'),
+    }
+    if (d.get('username') !== null) body.username = d.get('username')
+    if (d.get('role') !== null) body.role = d.get('role')
+    const ok = await call(`/api/admin/users/${u.id}`, 'PATCH', body, 'اطلاعات ذخیره شد.')
+    if (ok) setEditFor(null)
+  }
+
   return (
     <div className="space-y-6">
       {msg && (
@@ -151,6 +165,11 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
                 <p dir="ltr" className="text-right text-sm text-brand-600">
                   {u.username}
                 </p>
+                {u.phone && (
+                  <p dir="ltr" className="text-right text-sm text-brand-600">
+                    {u.phone}
+                  </p>
+                )}
               </div>
               <div className="text-left text-sm">
                 <p>{roleLabels[u.role] ?? u.role}</p>
@@ -160,25 +179,79 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
               </div>
             </div>
 
-            {u.id !== currentId && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  onClick={() => toggleActive(u)}
-                  disabled={busy}
-                  className="rounded-xl border border-brand-500 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100 disabled:opacity-60"
-                >
-                  {u.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                </button>
-                <button
-                  onClick={() => {
-                    setResetFor(resetFor === u.id ? null : u.id)
-                    setNewPass('')
-                  }}
-                  className="rounded-xl border border-brand-200 px-3 py-1.5 text-sm hover:bg-brand-50"
-                >
-                  رمز جدید
-                </button>
-              </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                onClick={() => setEditFor(editFor === u.id ? null : u.id)}
+                className="rounded-xl border border-brand-500 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100"
+              >
+                ویرایش
+              </button>
+              {u.id !== currentId && (
+                <>
+                  <button
+                    onClick={() => toggleActive(u)}
+                    disabled={busy}
+                    className="rounded-xl border border-brand-500 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100 disabled:opacity-60"
+                  >
+                    {u.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setResetFor(resetFor === u.id ? null : u.id)
+                      setNewPass('')
+                    }}
+                    className="rounded-xl border border-brand-200 px-3 py-1.5 text-sm hover:bg-brand-50"
+                  >
+                    رمز جدید
+                  </button>
+                </>
+              )}
+            </div>
+
+            {editFor === u.id && (
+              <form
+                onSubmit={(e) => saveEdit(e, u)}
+                className="mt-3 space-y-2 rounded-xl bg-brand-50 p-3"
+              >
+                <input name="full_name" defaultValue={u.full_name} required className={inputCls} />
+                <input
+                  name="username"
+                  defaultValue={u.username}
+                  dir="ltr"
+                  autoCapitalize="none"
+                  disabled={u.role === 'super_admin'}
+                  className={`${inputCls} text-left`}
+                />
+                <input
+                  name="phone"
+                  defaultValue={u.phone ?? ''}
+                  placeholder="تلفن"
+                  dir="ltr"
+                  className={`${inputCls} text-left`}
+                />
+                {u.role !== 'super_admin' && (
+                  <select name="role" defaultValue={u.role} className={inputCls}>
+                    <option value="member">عضو</option>
+                    <option value="supervisor">بالاسری</option>
+                  </select>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="rounded-xl bg-brand-700 px-4 py-2 text-white disabled:opacity-60"
+                  >
+                    ذخیره
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditFor(null)}
+                    className="rounded-xl border border-brand-200 px-4 py-2"
+                  >
+                    انصراف
+                  </button>
+                </div>
+              </form>
             )}
 
             {resetFor === u.id && (
