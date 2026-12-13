@@ -90,13 +90,13 @@ export default async function CalendarPage({
 
   const { data: rules } = await supabase
     .from('availability_rules')
-    .select('weekday, start_time, end_time')
+    .select('weekday, start_time, end_time, layout')
     .eq('supervisor_id', targetId)
     .eq('is_active', true)
     .order('weekday')
     .order('start_time')
 
-  const { data: blocks } = await supabase.rpc('get_blocks', { p_user: targetId })
+  const { data: slots } = await supabase.rpc('get_upcoming_slots', { p_user: targetId, p_days: 28 })
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -106,7 +106,7 @@ export default async function CalendarPage({
           بازگشت
         </Link>
       </div>
-      <CalendarEditor key={targetId} userId={targetId} initialRules={rules ?? []} blocks={blocks ?? []} />
+      <CalendarEditor key={targetId} userId={targetId} initialRules={rules ?? []} slots={slots ?? []} />
     </main>
   )
 }
