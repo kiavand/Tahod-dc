@@ -58,6 +58,9 @@ export default async function DashboardPage() {
         <Link href="/meetings/new" className={linkCls}>
           رزرو جلسه
         </Link>
+        <Link href="/commitments" className={linkCls}>
+          برنامه و تعهدات
+        </Link>
 
         {isAdmin && (
           <>
