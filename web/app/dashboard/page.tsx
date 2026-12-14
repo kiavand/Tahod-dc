@@ -52,6 +52,13 @@ export default async function DashboardPage() {
         <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {profile.full_name}</h1>
         <p className="mb-6 text-sm text-brand-600">نقش شما: {roleLabels[profile.role] ?? profile.role}</p>
 
+        <Link href="/meetings" className={linkCls}>
+          جلسه‌ها
+        </Link>
+        <Link href="/meetings/new" className={linkCls}>
+          رزرو جلسه
+        </Link>
+
         {isAdmin && (
           <>
             <Link href="/admin/users" className={linkCls}>
