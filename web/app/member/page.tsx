@@ -2,8 +2,9 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getMe } from '@/lib/auth'
-import { dateLabel } from '@/lib/dates'
-import { dayLabel, minutesOf, timeLabel } from '@/lib/time'
+import { dateLabel, weekStartOf } from '@/lib/dates'
+import { dayLabel, minutesOf, tehranToday, timeLabel } from '@/lib/time'
+import TaskChecklist from '@/components/task-checklist'
 import type { BookingOption, MeetingRow } from '@/lib/meetings'
 import MeetingCard from '@/components/meeting-card'
 import LogoutButton from '../dashboard/logout-button'
@@ -46,6 +47,17 @@ export default async function MemberPage() {
     mine =
       ((ms ?? []) as MeetingRow[]).find((x) => x.member_id === me.id && x.status === 'scheduled') ?? null
   }
+
+  const wk = weekStartOf(tehranToday())
+  const { data: taskRows } = await supabase
+    .from('tasks')
+    .select('id, title, done, week_start')
+    .eq('member_id', me.id)
+    .is('removed_at', null)
+    .order('created_at')
+  const allTasks = (taskRows ?? []) as { id: string; title: string; done: boolean; week_start: string }[]
+  const currentTasks = allTasks.filter((t) => t.week_start === wk)
+  const carriedTasks = allTasks.filter((t) => t.week_start < wk && !t.done)
 
   const box = 'rounded-xl bg-brand-50 p-4 text-sm'
 
@@ -101,7 +113,7 @@ export default async function MemberPage() {
           </Link>
         )}
 
-        <p className="text-sm text-brand-600">تعهدهای هفته در مرحله‌ی بعد به این صفحه اضافه می‌شود.</p>
+        <TaskChecklist current={currentTasks} carried={carriedTasks} />
 
         <div className="flex items-center gap-3">
           <LogoutButton />

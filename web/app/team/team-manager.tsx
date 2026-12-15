@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 export type TeamMember = {
@@ -205,6 +206,12 @@ export default function TeamManager({
               <p className="mt-2 text-sm">معرف: {introLabel}</p>
 
               <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  href={`/tasks/${m.id}`}
+                  className="rounded-xl bg-brand-700 px-3 py-1.5 text-sm text-white hover:bg-brand-600"
+                >
+                  تعهدها
+                </Link>
                 <button
                   onClick={() => setEditFor(editFor === m.id ? null : m.id)}
                   className="rounded-xl border border-brand-500 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100"

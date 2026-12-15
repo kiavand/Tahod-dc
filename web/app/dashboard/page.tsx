@@ -51,6 +51,9 @@ export default async function DashboardPage({
           <Link href="/admin/meetings" className={linkCls}>
             جلسه‌های شنبه
           </Link>
+          <Link href="/admin/tasks" className={linkCls}>
+            تعهدها
+          </Link>
           <Link href="/admin/settings" className={linkCls}>
             تنظیمات
           </Link>
