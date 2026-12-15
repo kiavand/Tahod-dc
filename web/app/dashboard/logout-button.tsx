@@ -7,6 +7,7 @@ export default function LogoutButton() {
   const router = useRouter()
 
   async function onClick() {
+    document.cookie = 'tahod_mode=; path=/; max-age=0'
     await createClient().auth.signOut()
     router.replace('/login')
     router.refresh()
