@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getMe, isSupervisorCapable } from '@/lib/auth'
 import LogoutButton from './logout-button'
 import ModeButtons from './mode-buttons'
+import AdminSummary from './admin-summary'
 
 const linkCls =
   'mb-3 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600'
@@ -39,6 +40,7 @@ export default async function DashboardPage({
         <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-200">
           <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {me.full_name}</h1>
           <p className="mb-6 text-sm text-brand-600">نقش شما: مدیر کل</p>
+          <AdminSummary />
           <Link href="/admin/users" className={linkCls}>
             مدیریت کاربران
           </Link>
