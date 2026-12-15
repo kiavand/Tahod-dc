@@ -48,6 +48,9 @@ export default async function DashboardPage({
           <Link href="/admin/availability" className={linkCls}>
             ساعت‌های آزاد شنبه
           </Link>
+          <Link href="/admin/meetings" className={linkCls}>
+            جلسه‌های شنبه
+          </Link>
           <Link href="/admin/settings" className={linkCls}>
             تنظیمات
           </Link>

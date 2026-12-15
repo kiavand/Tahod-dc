@@ -87,6 +87,12 @@ export default async function TeamPage() {
       >
         ساعت‌های آزاد شنبه
       </Link>
+      <Link
+        href="/team/meetings"
+        className="mb-3 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600"
+      >
+        جلسه‌های شنبه
+      </Link>
       <TeamManager members={members} candidates={candidates} currentId={me.id} />
     </main>
   )

@@ -2,6 +2,10 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getMe } from '@/lib/auth'
+import { dateLabel } from '@/lib/dates'
+import { dayLabel, minutesOf, timeLabel } from '@/lib/time'
+import type { BookingOption, MeetingRow } from '@/lib/meetings'
+import MeetingCard from '@/components/meeting-card'
 import LogoutButton from '../dashboard/logout-button'
 
 export default async function MemberPage() {
@@ -27,26 +31,77 @@ export default async function MemberPage() {
     for (const p of people ?? []) names[p.id] = p.full_name
   }
 
+  const { data: optData } = await supabase.rpc('get_booking_options', { p_member: me.id })
+  const opts = (optData ?? []) as BookingOption[]
+  const first = opts[0]
+  const state = first?.state ?? 'no_supervisor'
+  const nowMs = Date.now()
+
+  let mine: MeetingRow | null = null
+  if (state === 'has_meeting') {
+    const { data: ms } = await supabase.rpc('get_my_meetings', {
+      p_from: new Date(nowMs - 2 * 86400000).toISOString(),
+      p_to: new Date(nowMs + 9 * 86400000).toISOString(),
+    })
+    mine =
+      ((ms ?? []) as MeetingRow[]).find((x) => x.member_id === me.id && x.status === 'scheduled') ?? null
+  }
+
+  const box = 'rounded-xl bg-brand-50 p-4 text-sm'
+
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-2xl bg-white p-6 ring-1 ring-brand-200">
-        <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {me.full_name}</h1>
-        <p className="mb-6 text-sm text-brand-600">صفحه‌ی عضو</p>
+      <div className="space-y-4 rounded-2xl bg-white p-6 ring-1 ring-brand-200">
+        <div>
+          <h1 className="mb-1 text-xl font-bold text-brand-700">سلام، {me.full_name}</h1>
+          <p className="text-sm text-brand-600">صفحه‌ی عضو</p>
+        </div>
 
         {resp ? (
-          <div className="mb-6 space-y-1 rounded-xl bg-brand-50 p-4 text-sm">
+          <div className={`${box} space-y-1`}>
             <p>بالاسری مسئول: {names[resp.supervisor_id] ?? 'نامشخص'}</p>
-            <p>معرف: {intro ? (names[intro.supervisor_id] ?? 'نامشخص') : 'هنوز تعیین نشده'}</p>
+            <p>
+              معرف:{' '}
+              {intro
+                ? intro.supervisor_id === resp.supervisor_id
+                  ? 'همان بالاسری مسئول'
+                  : (names[intro.supervisor_id] ?? 'نامشخص')
+                : 'هنوز تعیین نشده'}
+            </p>
           </div>
         ) : (
-          <p className="mb-6 rounded-xl bg-brand-50 p-4 text-sm">
-            هنوز بالاسری مسئول برای شما تعیین نشده است. با مدیر کل تماس بگیرید.
-          </p>
+          <p className={box}>هنوز بالاسری مسئول برای شما تعیین نشده است. با مدیر کل تماس بگیرید.</p>
         )}
 
-        <p className="mb-6 text-sm text-brand-600">
-          گرفتن وقت جلسه و تعهدهای هفته در مرحله‌های بعد به این صفحه اضافه می‌شود.
-        </p>
+        {state === 'has_meeting' && mine && (
+          <div className="space-y-2">
+            <h2 className="font-bold text-brand-700">جلسه‌ی این هفته</h2>
+            <MeetingCard m={mine} nowMs={nowMs} showMember={false} canCancel canDecide={false} />
+          </div>
+        )}
+        {state === 'has_meeting' && !mine && (
+          <p className={box}>جلسه‌ی این هفته ثبت شده است.</p>
+        )}
+
+        {state === 'not_open' && first && (
+          <p className={box}>
+            رزرو جلسه‌ی شنبه {dateLabel(first.saturday)} از {dayLabel(first.opens_at)} ساعت{' '}
+            {timeLabel(minutesOf(first.opens_at))} باز می‌شود.
+          </p>
+        )}
+        {state === 'closed' && (
+          <p className={box}>مهلت رزرو تمام شده است. با بالاسری مسئول خود تماس بگیرید.</p>
+        )}
+        {state === 'open' && first && (
+          <Link
+            href="/member/book"
+            className="block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600"
+          >
+            رزرو جلسه‌ی شنبه {dateLabel(first.saturday)}
+          </Link>
+        )}
+
+        <p className="text-sm text-brand-600">تعهدهای هفته در مرحله‌ی بعد به این صفحه اضافه می‌شود.</p>
 
         <div className="flex items-center gap-3">
           <LogoutButton />
