@@ -81,6 +81,12 @@ export default async function TeamPage() {
           <LogoutButton />
         </div>
       </div>
+      <Link
+        href="/team/availability"
+        className="mb-6 block rounded-xl bg-brand-700 py-3 text-center font-medium text-white hover:bg-brand-600"
+      >
+        ساعت‌های آزاد شنبه
+      </Link>
       <TeamManager members={members} candidates={candidates} currentId={me.id} />
     </main>
   )

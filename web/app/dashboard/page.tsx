@@ -45,6 +45,12 @@ export default async function DashboardPage({
           <Link href="/admin/assignments" className={linkCls}>
             معرف و بالاسری مسئول
           </Link>
+          <Link href="/admin/availability" className={linkCls}>
+            ساعت‌های آزاد شنبه
+          </Link>
+          <Link href="/admin/settings" className={linkCls}>
+            تنظیمات
+          </Link>
           <LogoutButton />
         </div>
       </main>
