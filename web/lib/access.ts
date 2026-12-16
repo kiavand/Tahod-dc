@@ -11,7 +11,7 @@ export type MemberAccess = {
 
 export async function getMemberAccess(me: Me, memberId: string): Promise<MemberAccess | null> {
   if (me.role === 'super_admin') {
-    return { kind: 'admin', canManage: true, canAdd: true, canReports: true, canSettings: false }
+    return { kind: 'admin', canManage: true, canAdd: true, canReports: true, canSettings: true }
   }
   const { data } = await createAdminClient()
     .from('supervisor_assignments')

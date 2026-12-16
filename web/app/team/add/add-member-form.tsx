@@ -29,7 +29,7 @@ export default function AddMemberForm({ candidates }: { candidates: Candidate[] 
           password: d.get('password'),
           phone: d.get('phone'),
           introducer_id: d.get('introducer_id'),
-          also_supervisor: d.get('also_supervisor') === 'on',
+          level: d.get('level'),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -37,7 +37,7 @@ export default function AddMemberForm({ candidates }: { candidates: Candidate[] 
         setMsg({ ok: false, text: data.error || 'خطایی رخ داد.' })
         return
       }
-      setMsg({ ok: true, text: 'عضو ساخته شد و در پنل شما و پنل معرفش دیده می‌شود. نام‌کاربری و رمز را به خودش بدهید.' })
+      setMsg({ ok: true, text: 'ساخته شد و در پنل شما و پنل معرفش دیده می‌شود. نام‌کاربری و رمز را به خودش بدهید.' })
       form.reset()
       router.refresh()
     } catch {
@@ -76,7 +76,15 @@ export default function AddMemberForm({ candidates }: { candidates: Candidate[] 
         className={`${inputCls} text-left`}
       />
       <input name="phone" placeholder="تلفن (اختیاری)" dir="ltr" className={`${inputCls} text-left`} />
-      <label className="block text-xs text-brand-600">معرف</label>
+
+      <label className="block text-xs text-brand-600">سطح</label>
+      <select name="level" defaultValue="member" className={inputCls}>
+        <option value="member">عضو</option>
+        <option value="introducer">معرف (می‌تواند معرف عضوها باشد)</option>
+        <option value="supervisor">بالاسری (با همه‌ی اجازه‌های من)</option>
+      </select>
+
+      <label className="block text-xs text-brand-600">معرف او</label>
       <select name="introducer_id" defaultValue="self" className={inputCls}>
         <option value="self">خودم (بالاسری مسئول، معرف هم هستم)</option>
         {candidates.map((c) => (
@@ -85,16 +93,13 @@ export default function AddMemberForm({ candidates }: { candidates: Candidate[] 
           </option>
         ))}
       </select>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="also_supervisor" className="h-4 w-4" />
-        عضو است و می‌تواند معرف هم باشد
-      </label>
+
       <button
         type="submit"
         disabled={busy}
         className="w-full rounded-xl bg-brand-700 py-3 font-medium text-white hover:bg-brand-600 disabled:opacity-60"
       >
-        {busy ? 'لطفاً صبر کنید…' : 'ساخت عضو'}
+        {busy ? 'لطفاً صبر کنید…' : 'ساخت'}
       </button>
     </form>
   )

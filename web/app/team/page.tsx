@@ -1,8 +1,12 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { requireSupervisor } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getCycle } from '@/lib/cycle'
+import { dayKey, timeRange } from '@/lib/time'
 import { btn, btnPrimary } from '@/lib/ui'
+import type { MeetingRow } from '@/lib/meetings'
 import PushToggle from '@/components/push-toggle'
 import LogoutButton from '../dashboard/logout-button'
 import TeamSummary from './team-summary'
@@ -22,7 +26,7 @@ function Grid({ cards }: { cards: Card[] }) {
           }`}
         >
           <span className="text-base font-bold text-brand-900">{c.name}</span>
-          {c.sub && <span className="text-xs text-brand-600">{c.sub}</span>}
+          {c.sub && <span className="whitespace-pre-line text-xs text-brand-600">{c.sub}</span>}
           {!c.active && <span className="text-xs text-red-700">غیرفعال</span>}
         </Link>
       ))}
@@ -98,14 +102,36 @@ export default async function TeamPage() {
   )
   for (const g of groups) g.cards.sort((a, b) => a.name.localeCompare(b.name, 'fa'))
 
+  // زمان جلسه‌ی این هفته‌ی اعضایی که من معرفی کرده‌ام
+  const supabase = await createClient()
+  const cycle = await getCycle(supabase)
+  const meetingOf = new Map<string, MeetingRow>()
+  if (cycle && introIds.length > 0) {
+    const now = Date.now()
+    const { data: ms } = await supabase.rpc('get_my_meetings', {
+      p_from: new Date(now - 2 * 86400000).toISOString(),
+      p_to: new Date(now + 9 * 86400000).toISOString(),
+    })
+    for (const m of (ms ?? []) as MeetingRow[]) {
+      if (dayKey(m.start_at) === cycle.saturday && m.status === 'scheduled' && m.my_roles.includes('introducer')) {
+        meetingOf.set(m.member_id, m)
+      }
+    }
+  }
+
   const introCards: Card[] = introIds
     .filter((id) => nameOf.has(id))
-    .map((id) => ({
-      id,
-      name: nameOf.get(id) as string,
-      active: activeOf.get(id) ?? true,
-      sub: `بالاسری مسئول: ${nameOf.get(respOf.get(id) ?? '') ?? '—'}`,
-    }))
+    .map((id) => {
+      const m = meetingOf.get(id)
+      return {
+        id,
+        name: nameOf.get(id) as string,
+        active: activeOf.get(id) ?? true,
+        sub:
+          `بالاسری مسئول: ${nameOf.get(respOf.get(id) ?? '') ?? '—'}\n` +
+          (m ? `جلسه: ${timeRange(m.start_at, m.end_at)}` : 'جلسه‌ی این هفته ثبت نشده'),
+      }
+    })
     .sort((a, b) => a.name.localeCompare(b.name, 'fa'))
 
   return (
@@ -126,12 +152,14 @@ export default async function TeamPage() {
         )}
       </div>
 
-      <Link
-        href="/team/availability"
-        className="mb-6 block rounded-2xl bg-brand-100 py-4 text-center text-lg font-bold text-brand-900 ring-1 ring-brand-500 hover:bg-brand-200"
-      >
-        ساعت‌های آزاد شنبه
-      </Link>
+      {isResp && (
+        <Link
+          href="/team/availability"
+          className="mb-6 block rounded-2xl bg-brand-100 py-4 text-center text-lg font-bold text-brand-900 ring-1 ring-brand-500 hover:bg-brand-200"
+        >
+          ساعت‌های آزاد شنبه
+        </Link>
+      )}
 
       {groups.map((g) => (
         <section key={g.key} className="mb-6 space-y-3">
@@ -157,7 +185,7 @@ export default async function TeamPage() {
         </p>
       )}
 
-      <TeamSummary userId={me.id} />
+      {isResp && <TeamSummary userId={me.id} />}
 
       <div className="mb-4">
         <PushToggle />

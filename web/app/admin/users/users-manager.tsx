@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 type U = {
@@ -196,6 +197,14 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
               >
                 ویرایش
               </button>
+              {u.role !== 'super_admin' && (
+                <Link
+                  href={`/tasks/${u.id}`}
+                  className="rounded-xl border border-brand-500 px-3 py-1.5 text-sm text-brand-700 hover:bg-brand-100"
+                >
+                  سطح و تنظیمات
+                </Link>
+              )}
               {u.id !== currentId && (
                 <>
                   <button
@@ -246,12 +255,7 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
                   dir="ltr"
                   className={`${inputCls} text-left`}
                 />
-                {u.role !== 'super_admin' && (
-                  <select name="role" defaultValue={u.role} className={inputCls}>
-                    <option value="member">عضو</option>
-                    <option value="supervisor">بالاسری</option>
-                  </select>
-                )}
+                
                 <div className="flex gap-2">
                   <button
                     type="submit"

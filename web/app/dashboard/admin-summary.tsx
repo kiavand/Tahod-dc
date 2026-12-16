@@ -20,7 +20,7 @@ export default async function AdminSummary() {
   const people = (profs ?? []) as P[]
   const members = people.filter((p) => p.role === 'member')
   const activeMembers = members.filter((p) => p.is_active)
-  const supervisors = people.filter((p) => (p.role === 'supervisor' || p.also_supervisor) && p.is_active)
+  const supervisors = people.filter((p) => p.role === 'supervisor' && p.is_active)
 
   let scheduled = 0
   let cancelled = 0

@@ -36,7 +36,7 @@ export default async function AdminAvailabilityPage({
     .select('id, full_name, role')
     .eq('is_active', true)
     .is('deleted_at', null)
-    .or('role.eq.supervisor,also_supervisor.eq.true')
+    .eq('role', 'supervisor')
     .order('full_name')
   const { data: subs } = await db
     .from('availability_submissions')

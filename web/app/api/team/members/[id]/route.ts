@@ -1,41 +1,49 @@
 import { NextResponse } from 'next/server'
-import { requireResponsible } from '@/lib/auth'
+import { getMe } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { levelChanges } from '@/lib/levels'
 
 const err = (text: string, status = 400) => NextResponse.json({ error: text }, { status })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const sup = await requireResponsible()
-  if (!sup) return err('دسترسی مجاز نیست.', 403)
+  const me = await getMe()
+  if (!me || (me.role !== 'supervisor' && me.role !== 'super_admin')) return err('دسترسی مجاز نیست.', 403)
+  const isAdmin = me.role === 'super_admin'
+  const who = isAdmin ? 'مدیر کل' : 'بالاسری'
 
   const { id } = await params
   if (!UUID.test(id)) return err('شناسه نامعتبر است.')
+  if (id === me.id) return err('این صفحه برای حساب خودتان نیست.')
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
   if (!body) return err('درخواست نامعتبر است.')
 
   const db = createAdminClient()
 
-  // فقط بالاسری مسئول همین عضو
-  const { data: link } = await db
-    .from('supervisor_assignments')
-    .select('id')
-    .eq('member_id', id)
-    .eq('supervisor_id', sup.id)
-    .eq('is_primary', true)
-    .is('ended_at', null)
-    .maybeSingle()
-  if (!link) return err('این عضو در تیم شما نیست.', 404)
+  let linkId: string | null = null
+  if (!isAdmin) {
+    const { data: link } = await db
+      .from('supervisor_assignments')
+      .select('id')
+      .eq('member_id', id)
+      .eq('supervisor_id', me.id)
+      .eq('is_primary', true)
+      .is('ended_at', null)
+      .maybeSingle()
+    if (!link) return err('این عضو در تیم شما نیست.', 404)
+    linkId = link.id as string
+  }
 
   const { data: target } = await db
     .from('profiles')
-    .select('id, full_name, phone, also_supervisor, is_active')
+    .select('id, full_name, phone, role, also_supervisor, is_active, meeting_without_introducer')
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
   if (!target) return err('کاربر پیدا نشد.', 404)
+  if (target.role === 'super_admin') return err('حساب مدیر کل از اینجا قابل تغییر نیست.')
 
-  // ---------- بررسی همه‌ی ورودی‌ها ----------
+  // ---------- بررسی همه‌ی ورودی‌ها پیش از هر تغییر ----------
   const changes: Record<string, string | boolean | null> = {}
 
   if (typeof body.full_name === 'string') {
@@ -51,25 +59,28 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (nv !== target.phone) changes.phone = nv
   }
 
-  if (typeof body.also_supervisor === 'boolean' && body.also_supervisor !== target.also_supervisor) {
-    if (!body.also_supervisor) {
-      const { count } = await db
-        .from('supervisor_assignments')
-        .select('id', { count: 'exact', head: true })
-        .eq('supervisor_id', id)
-        .is('ended_at', null)
-      if ((count ?? 0) > 0)
-        return err('این فرد هنوز بالاسری یا معرف عضوی است. ابتدا آن ارتباط‌ها را تغییر دهید.')
+  if (typeof body.level === 'string') {
+    const lv = await levelChanges(
+      db,
+      { id, role: target.role as string, also_supervisor: Boolean(target.also_supervisor) },
+      body.level
+    )
+    if ('error' in lv) return err(lv.error)
+    Object.assign(changes, lv.changes)
+  }
+
+  if (typeof body.without_introducer === 'boolean') {
+    if (body.without_introducer !== Boolean(target.meeting_without_introducer)) {
+      changes.meeting_without_introducer = body.without_introducer
     }
-    changes.also_supervisor = body.also_supervisor
   }
 
   let newIntro: string | null = null
-  if (typeof body.introducer_id === 'string') {
-    const wanted = body.introducer_id === 'self' ? sup.id : body.introducer_id
-    if (wanted !== sup.id && !UUID.test(wanted)) return err('معرف نامعتبر است.')
+  if (typeof body.introducer_id === 'string' && !isAdmin) {
+    const wanted = body.introducer_id === 'self' ? me.id : body.introducer_id
+    if (wanted !== me.id && !UUID.test(wanted)) return err('معرف نامعتبر است.')
     if (wanted === id) return err('عضو نمی‌تواند معرف خودش باشد.')
-    if (wanted !== sup.id) {
+    if (wanted !== me.id) {
       const { data: cand } = await db
         .from('profiles')
         .select('id, role, also_supervisor, is_active')
@@ -77,7 +88,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         .is('deleted_at', null)
         .maybeSingle()
       if (!cand || !cand.is_active || (cand.role !== 'supervisor' && !cand.also_supervisor))
-        return err('معرف باید بالاسری یا عضوی با نقش بالاسری باشد.')
+        return err('معرف باید بالاسری یا معرف باشد.')
     }
     newIntro = wanted
   }
@@ -88,7 +99,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return err('رمز عبور باید حداقل ۸ کاراکتر باشد.')
 
   // ---------- تغییر معرف ----------
-  if (newIntro) {
+  if (newIntro && linkId) {
     const { data: cur } = await db
       .from('supervisor_assignments')
       .select('id, supervisor_id')
@@ -100,7 +111,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!cur || cur.supervisor_id !== newIntro) {
       if (cur) {
         const res =
-          cur.id === link.id
+          cur.id === linkId
             ? await db.from('supervisor_assignments').update({ is_introducer: false }).eq('id', cur.id)
             : await db
                 .from('supervisor_assignments')
@@ -110,8 +121,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
 
       const setRes =
-        newIntro === sup.id
-          ? await db.from('supervisor_assignments').update({ is_introducer: true }).eq('id', link.id)
+        newIntro === me.id
+          ? await db.from('supervisor_assignments').update({ is_introducer: true }).eq('id', linkId)
           : await db.from('supervisor_assignments').insert({
               member_id: id,
               supervisor_id: newIntro,
@@ -124,12 +135,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
               can_view_reports: false,
               can_manage_meetings: false,
               can_view_history: false,
-              created_by: sup.id,
+              created_by: me.id,
             })
 
       if (setRes.error) {
         if (cur) {
-          if (cur.id === link.id) {
+          if (cur.id === linkId) {
             await db.from('supervisor_assignments').update({ is_introducer: true }).eq('id', cur.id)
           } else {
             await db.from('supervisor_assignments').update({ ended_at: null }).eq('id', cur.id)
@@ -139,18 +150,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
 
       await db.from('audit_log').insert({
-        actor_id: sup.id,
+        actor_id: me.id,
         action: 'update',
         entity_type: 'introducer',
         entity_id: id,
         old_value: { introducer: cur?.supervisor_id ?? null },
         new_value: { introducer: newIntro },
-        reason: 'تغییر معرف توسط بالاسری',
+        reason: `تغییر معرف توسط ${who}`,
       })
     }
   }
 
-  // ---------- اطلاعات ----------
+  // ---------- اطلاعات و سطح ----------
   if (Object.keys(changes).length > 0) {
     const { error: upError } = await db.from('profiles').update(changes).eq('id', id)
     if (upError) return err('ثبت تغییرات ناموفق بود: ' + upError.message, 500)
@@ -158,13 +169,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const oldValue: Record<string, unknown> = {}
     for (const key of Object.keys(changes)) oldValue[key] = (target as Record<string, unknown>)[key] ?? null
     await db.from('audit_log').insert({
-      actor_id: sup.id,
+      actor_id: me.id,
       action: 'update',
       entity_type: 'profile',
       entity_id: id,
       old_value: oldValue,
       new_value: changes,
-      reason: 'تغییر توسط بالاسری',
+      reason: `تغییر توسط ${who}`,
     })
   }
 
@@ -177,13 +188,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { error: activeError } = await db.from('profiles').update({ is_active: wantsActive }).eq('id', id)
     if (activeError) return err('تغییر وضعیت ناموفق بود: ' + activeError.message, 500)
     await db.from('audit_log').insert({
-      actor_id: sup.id,
+      actor_id: me.id,
       action: 'update',
       entity_type: 'profile',
       entity_id: id,
       old_value: { is_active: target.is_active },
       new_value: { is_active: wantsActive },
-      reason: 'تغییر توسط بالاسری',
+      reason: `تغییر توسط ${who}`,
     })
   }
 
@@ -192,11 +203,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { error: passError } = await db.auth.admin.updateUserById(id, { password: newPassword })
     if (passError) return err('تغییر رمز ناموفق بود: ' + passError.message, 500)
     await db.from('audit_log').insert({
-      actor_id: sup.id,
+      actor_id: me.id,
       action: 'reset_password',
       entity_type: 'profile',
       entity_id: id,
-      reason: 'تغییر رمز توسط بالاسری',
+      reason: `تغییر رمز توسط ${who}`,
     })
   }
 

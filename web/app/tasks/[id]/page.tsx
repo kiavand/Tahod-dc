@@ -8,6 +8,7 @@ import { dayLabel, fa, tehranToday, timeRange } from '@/lib/time'
 import { weekLabel, weekStartOf } from '@/lib/dates'
 import { seasonStats } from '@/lib/seasons'
 import { btn } from '@/lib/ui'
+import { levelOf } from '@/lib/levels'
 import type { MeetingRow } from '@/lib/meetings'
 import TaskList, { type TaskRow } from './task-list'
 import AddTasks from './add-tasks'
@@ -29,7 +30,7 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
   const db = createAdminClient()
   const { data: member } = await db
     .from('profiles')
-    .select('id, full_name, phone, is_active, also_supervisor')
+    .select('id, full_name, phone, is_active, also_supervisor, role, meeting_without_introducer')
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
@@ -129,10 +130,13 @@ export default async function MemberDetailPage({ params }: { params: Promise<{ i
             full_name: member.full_name as string,
             phone: (member.phone as string | null) ?? null,
             is_active: Boolean(member.is_active),
-            also_supervisor: Boolean(member.also_supervisor),
+            level: levelOf({ role: member.role as string, also_supervisor: Boolean(member.also_supervisor) }),
+            without_introducer: Boolean(member.meeting_without_introducer),
           }}
           introducerId={introducerValue}
           candidates={candidates}
+          isAdmin={isAdmin}
+          hasIntroducer={Boolean(introLink)}
         />
       )}
 

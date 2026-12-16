@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { btn } from '@/lib/ui'
 
 type Candidate = { id: string; full_name: string }
+type Level = 'member' | 'introducer' | 'supervisor'
 
 const inputCls =
   'w-full rounded-xl border border-brand-200 bg-white px-3 py-2.5 outline-none focus:border-brand-500'
@@ -13,10 +14,21 @@ export default function MemberSettings({
   member,
   introducerId,
   candidates,
+  isAdmin,
+  hasIntroducer,
 }: {
-  member: { id: string; full_name: string; phone: string | null; is_active: boolean; also_supervisor: boolean }
+  member: {
+    id: string
+    full_name: string
+    phone: string | null
+    is_active: boolean
+    level: Level
+    without_introducer: boolean
+  }
   introducerId: string
   candidates: Candidate[]
+  isAdmin: boolean
+  hasIntroducer: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -52,14 +64,21 @@ export default function MemberSettings({
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
+    const body: Record<string, unknown> = {
+      full_name: d.get('full_name'),
+      phone: d.get('phone'),
+      level: d.get('level'),
+    }
+    if (!isAdmin && d.get('introducer_id') !== null) body.introducer_id = d.get('introducer_id')
+    await patch(body, 'اطلاعات ذخیره شد.')
+  }
+
+  async function toggleWithout(checked: boolean) {
     await patch(
-      {
-        full_name: d.get('full_name'),
-        phone: d.get('phone'),
-        introducer_id: d.get('introducer_id'),
-        also_supervisor: d.get('also_supervisor') === 'on',
-      },
-      'اطلاعات ذخیره شد.'
+      { without_introducer: checked },
+      checked
+        ? 'از این به بعد جلسه‌ی این عضو بدون حضور معرف برگزار می‌شود.'
+        : 'معرف دوباره در جلسه‌های این عضو حضور دارد.'
     )
   }
 
@@ -76,9 +95,27 @@ export default function MemberSettings({
 
   return (
     <section className="mb-6 space-y-3">
+      {hasIntroducer && (
+        <label className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-brand-200">
+          <input
+            type="checkbox"
+            checked={member.without_introducer}
+            disabled={busy}
+            onChange={(e) => toggleWithout(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0"
+          />
+          <span className="text-sm">
+            <b>جلسه بدون معرف برگزار می‌شود</b>
+            <br />
+            تا وقتی تیک خورده است، معرف در جلسه‌ی این عضو حضور ندارد و فقط زمان جلسه را می‌بیند.
+          </span>
+        </label>
+      )}
+
       <button onClick={() => setOpen(!open)} className={btn}>
-        {open ? 'بستن ویرایش اطلاعات' : 'ویرایش اطلاعات عضو'}
+        {open ? 'بستن ویرایش' : 'سطح و ویرایش اطلاعات'}
       </button>
+
       {msg && (
         <p
           role="alert"
@@ -89,6 +126,7 @@ export default function MemberSettings({
           {msg.text}
         </p>
       )}
+
       {open && (
         <div className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-brand-200">
           <form onSubmit={save} className="space-y-2">
@@ -100,24 +138,32 @@ export default function MemberSettings({
               dir="ltr"
               className={`${inputCls} text-left`}
             />
-            <label className="block text-xs text-brand-600">معرف</label>
-            <select name="introducer_id" defaultValue={introducerId} className={inputCls}>
-              <option value="self">خودم</option>
-              {candidates.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.full_name}
-                </option>
-              ))}
+
+            <label className="block text-xs text-brand-600">سطح</label>
+            <select name="level" defaultValue={member.level} className={inputCls}>
+              <option value="member">عضو</option>
+              <option value="introducer">معرف (می‌تواند معرف عضوها باشد)</option>
+              <option value="supervisor">بالاسری (با همه‌ی اجازه‌ها)</option>
             </select>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                name="also_supervisor"
-                defaultChecked={member.also_supervisor}
-                className="h-4 w-4"
-              />
-              عضو است و می‌تواند معرف هم باشد
-            </label>
+            <p className="text-xs text-brand-600">
+              ارتقا همان نام‌کاربری و پنل را بالاتر می‌برد: عضو، معرف، بالاسری. بالاسری عضو می‌سازد و جلسه و تعهد
+              را مدیریت می‌کند.
+            </p>
+
+            {!isAdmin && (
+              <>
+                <label className="block text-xs text-brand-600">معرف</label>
+                <select name="introducer_id" defaultValue={introducerId} className={inputCls}>
+                  <option value="self">خودم</option>
+                  {candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.full_name}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+
             <button
               type="submit"
               disabled={busy}

@@ -17,7 +17,10 @@ export async function POST(req: Request) {
   const password = String(body.password ?? '')
   const phone = String(body.phone ?? '').trim()
   const introducerRaw = String(body.introducer_id ?? 'self')
-  const alsoSupervisor = body.also_supervisor === true
+  const level = String(body.level ?? (body.also_supervisor === true ? 'introducer' : 'member'))
+  if (level !== 'member' && level !== 'introducer' && level !== 'supervisor') return err('سطح نامعتبر است.')
+  const alsoSupervisor = level === 'introducer'
+  const newRole = level === 'supervisor' ? 'supervisor' : 'member'
 
   if (fullName.length < 2 || fullName.length > 80) return err('نام باید بین ۲ تا ۸۰ حرف باشد.')
   if (!/^[a-z0-9_.-]{3,30}$/.test(username))
@@ -62,7 +65,7 @@ export async function POST(req: Request) {
     id: memberId,
     full_name: fullName,
     username,
-    role: 'member',
+    role: newRole,
     phone: phone || null,
     also_supervisor: alsoSupervisor,
   })
@@ -118,7 +121,7 @@ export async function POST(req: Request) {
     action: 'create',
     entity_type: 'profile',
     entity_id: memberId,
-    new_value: { username, role: 'member', also_supervisor: alsoSupervisor, introducer: introducerId },
+    new_value: { username, role: newRole, also_supervisor: alsoSupervisor, introducer: introducerId },
     reason: 'ایجاد عضو توسط بالاسری',
   })
 

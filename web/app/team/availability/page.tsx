@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { requireSupervisor } from '@/lib/auth'
+import { requireResponsible } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { getCycle, getWorkHours } from '@/lib/cycle'
 import { dayLabel, minutesOf, timeLabel } from '@/lib/time'
@@ -9,7 +9,7 @@ import { btn } from '@/lib/ui'
 import AvailabilityEditor from '@/components/availability-editor'
 
 export default async function AvailabilityPage() {
-  const me = await requireSupervisor()
+  const me = await requireResponsible()
   if (!me) redirect('/dashboard')
 
   const supabase = await createClient()
