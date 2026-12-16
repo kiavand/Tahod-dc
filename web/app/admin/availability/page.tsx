@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getCycle, getWorkHours } from '@/lib/cycle'
 import { dayLabel, minutesOf, timeLabel } from '@/lib/time'
 import { dateLabel } from '@/lib/dates'
+import { btn } from '@/lib/ui'
 import AvailabilityEditor from '@/components/availability-editor'
 
 export default async function AdminAvailabilityPage({
@@ -47,6 +48,14 @@ export default async function AdminAvailabilityPage({
   const chosen = sp.for ? list.find((p) => p.id === sp.for) : undefined
 
   if (chosen) {
+    let allowed: number[] | null = null
+    if (chosen.role !== 'supervisor') {
+      const { data: ah } = await supabase.rpc('introducer_allowed_hours', {
+        p_user: chosen.id,
+        p_day: cycle.saturday,
+      })
+      allowed = ((ah ?? []) as number[]).map(Number)
+    }
     const { data: hrs } = await db
       .from('free_hours')
       .select('hour')
@@ -54,9 +63,9 @@ export default async function AdminAvailabilityPage({
       .eq('day', cycle.saturday)
     return (
       <main className="mx-auto max-w-2xl px-4 py-8">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-brand-700">ساعت‌های {chosen.full_name}</h1>
-          <Link href="/admin/availability" className="text-sm text-brand-600 underline">
+          <Link href="/admin/availability" className={btn}>
             بازگشت
           </Link>
         </div>
@@ -71,6 +80,7 @@ export default async function AdminAvailabilityPage({
           canEdit
           workStart={work.start}
           workEnd={work.end}
+          allowedHours={allowed}
         />
       </main>
     )
@@ -92,9 +102,9 @@ export default async function AdminAvailabilityPage({
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-brand-700">ساعت‌های آزاد شنبه</h1>
-        <Link href="/dashboard" className="text-sm text-brand-600 underline">
+        <Link href="/dashboard" className={btn}>
           بازگشت
         </Link>
       </div>

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getCycle, getWorkHours } from '@/lib/cycle'
 import { dayLabel, minutesOf, timeLabel } from '@/lib/time'
 import { dateLabel } from '@/lib/dates'
+import { btn } from '@/lib/ui'
 import AvailabilityEditor from '@/components/availability-editor'
 
 export default async function AvailabilityPage() {
@@ -24,6 +25,16 @@ export default async function AvailabilityPage() {
   }
 
   const work = await getWorkHours(supabase)
+
+  let allowed: number[] | null = null
+  if (me.role !== 'supervisor') {
+    const { data: ah } = await supabase.rpc('introducer_allowed_hours', {
+      p_user: me.id,
+      p_day: cycle.saturday,
+    })
+    allowed = ((ah ?? []) as number[]).map(Number)
+  }
+
   const { data: hrs } = await supabase
     .from('free_hours')
     .select('hour')
@@ -38,9 +49,9 @@ export default async function AvailabilityPage() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-brand-700">ساعت‌های آزاد شنبه</h1>
-        <Link href="/team" className="text-sm text-brand-600 underline">
+        <Link href="/team" className={btn}>
           بازگشت
         </Link>
       </div>
@@ -54,9 +65,7 @@ export default async function AvailabilityPage() {
           {sub ? 'ساعت‌های شما ثبت شده است.' : 'هنوز ثبت نکرده‌اید.'}
         </p>
         {!cycle.is_open && (
-          <p className="text-red-700">
-            مهلت ثبت تمام شده است. ثبت برای شنبه‌ی بعد از یکشنبه باز می‌شود.
-          </p>
+          <p className="text-red-700">مهلت ثبت تمام شده است. ثبت برای شنبه‌ی بعد از یکشنبه باز می‌شود.</p>
         )}
       </div>
 
@@ -68,6 +77,7 @@ export default async function AvailabilityPage() {
         canEdit={cycle.is_open}
         workStart={work.start}
         workEnd={work.end}
+        allowedHours={allowed}
       />
     </main>
   )

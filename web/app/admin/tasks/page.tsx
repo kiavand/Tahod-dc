@@ -17,9 +17,9 @@ export default async function AdminTasksPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold text-brand-700">تعهدهای کدام عضو؟</h1>
-        <Link href="/dashboard" className="text-sm text-brand-600 underline">
+        <Link href="/dashboard" className="inline-flex items-center justify-center rounded-xl border border-brand-500 bg-white px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
           بازگشت
         </Link>
       </div>

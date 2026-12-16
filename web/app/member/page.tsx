@@ -117,7 +117,7 @@ export default async function MemberPage() {
 
         <div className="flex items-center gap-3">
           <LogoutButton />
-          <Link href="/dashboard?switch=1" className="text-sm text-brand-600 underline">
+          <Link href="/dashboard?switch=1" className="inline-flex items-center justify-center rounded-xl border border-brand-500 bg-white px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
             تغییر حالت ورود
           </Link>
         </div>

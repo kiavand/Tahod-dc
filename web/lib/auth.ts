@@ -37,3 +37,9 @@ export async function requireSupervisor(): Promise<Me | null> {
   if (!me || !isSupervisorCapable(me)) return null
   return me
 }
+
+export async function requireResponsible(): Promise<Me | null> {
+  const me = await getMe()
+  if (!me || me.role !== 'supervisor') return null
+  return me
+}

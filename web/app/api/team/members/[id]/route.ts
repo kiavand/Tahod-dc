@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
-import { requireSupervisor } from '@/lib/auth'
+import { requireResponsible } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 const err = (text: string, status = 400) => NextResponse.json({ error: text }, { status })
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const sup = await requireSupervisor()
+  const sup = await requireResponsible()
   if (!sup) return err('دسترسی مجاز نیست.', 403)
 
   const { id } = await params

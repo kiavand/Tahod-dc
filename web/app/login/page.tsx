@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm ring-1 ring-brand-200">
-        <h1 className="mb-1 text-2xl font-bold text-brand-700">تعهد</h1>
+        <h1 className="mb-1 text-2xl font-bold text-brand-700">تعهد و برنامه‌ریزی</h1>
         <p className="mb-6 text-sm text-brand-600">برای ورود، اطلاعات حساب خود را وارد کنید.</p>
 
         <form onSubmit={onSubmit} className="space-y-4">

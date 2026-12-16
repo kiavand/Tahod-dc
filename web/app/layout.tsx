@@ -9,7 +9,7 @@ const vazir = Vazirmatn({
 })
 
 export const metadata: Metadata = {
-  title: 'تعهد',
+  title: 'تعهد و برنامه‌ریزی',
   description: 'مدیریت تعهدات، جلسات و عملکرد تیم',
 }
 

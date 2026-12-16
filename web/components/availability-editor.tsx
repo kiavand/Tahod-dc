@@ -10,6 +10,7 @@ const selectCls =
 
 function friendly(message: string) {
   if (message.includes('registration_closed')) return 'مهلت ثبت تمام شده است.'
+  if (message.includes('hours_not_allowed')) return 'فقط ساعت‌هایی که بالاسری مسئول آزاد است قابل ثبت است.'
   if (message.includes('forbidden')) return 'دسترسی مجاز نیست.'
   if (message.includes('invalid_day')) return 'این روز دیگر قابل ثبت نیست. صفحه را تازه کنید.'
   if (message.includes('invalid_hours')) return 'ساعت‌های انتخاب‌شده خارج از ساعت کاری است.'
@@ -24,6 +25,7 @@ export default function AvailabilityEditor({
   canEdit,
   workStart,
   workEnd,
+  allowedHours,
 }: {
   userId: string
   day: string
@@ -31,15 +33,27 @@ export default function AvailabilityEditor({
   canEdit: boolean
   workStart: number
   workEnd: number
+  allowedHours: number[] | null
 }) {
   const router = useRouter()
-  const [hours, setHours] = useState<number[]>(initialHours)
-  const [from, setFrom] = useState(workStart)
-  const [to, setTo] = useState(workEnd)
+  const base =
+    allowedHours ?? Array.from({ length: Math.max(workEnd - workStart, 0) }, (_, i) => workStart + i)
+  const all = base.filter((h) => h >= workStart && h < workEnd).sort((a, b) => a - b)
+
+  const [hours, setHours] = useState<number[]>(initialHours.filter((h) => all.includes(h)))
+  const [from, setFrom] = useState(all[0] ?? workStart)
+  const [to, setTo] = useState((all[all.length - 1] ?? workStart) + 1)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const all = Array.from({ length: Math.max(workEnd - workStart, 0) }, (_, i) => workStart + i)
+  if (allowedHours !== null && all.length === 0) {
+    return (
+      <p className="rounded-2xl bg-white p-5 text-sm ring-1 ring-brand-200">
+        ساعتی برای ثبت وجود ندارد. فقط ساعت‌هایی نمایش داده می‌شود که بالاسری مسئولِ اعضای معرفی‌شده‌ی شما آزاد ثبت
+        کرده باشد. بعد از ثبت او، ساعت‌ها همین‌جا ظاهر می‌شود.
+      </p>
+    )
+  }
 
   function toggle(h: number) {
     if (!canEdit) return
@@ -83,6 +97,12 @@ export default function AvailabilityEditor({
           }`}
         >
           {msg.text}
+        </p>
+      )}
+
+      {allowedHours !== null && (
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-600">
+          فقط ساعت‌هایی نمایش داده شده که بالاسری مسئول اعضای شما آزاد است.
         </p>
       )}
 
@@ -146,9 +166,7 @@ export default function AvailabilityEditor({
             </button>
           ))}
         </div>
-        <p className="text-sm text-brand-600">
-          {hours.length.toLocaleString('fa-IR')} ساعت انتخاب شده است.
-        </p>
+        <p className="text-sm text-brand-600">{hours.length.toLocaleString('fa-IR')} ساعت انتخاب شده است.</p>
         {canEdit && (
           <button
             onClick={save}
