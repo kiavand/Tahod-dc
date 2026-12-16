@@ -152,3 +152,32 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   return NextResponse.json({ ok: true })
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdmin()
+  if (!admin) return err('دسترسی مجاز نیست.', 403)
+
+  const { id } = await params
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return err('شناسه نامعتبر است.')
+  if (id === admin.id) return err('نمی‌توانید حساب خودتان را حذف کنید.')
+
+  const db = createAdminClient()
+  const { error } = await db.rpc('admin_delete_user', { p_user: id, p_admin: admin.id })
+  if (error) {
+    const m = error.message
+    if (m.includes('has_members'))
+      return err('این بالاسری هنوز عضو دارد. ابتدا اعضایش را به بالاسری دیگری منتقل کنید یا حذف کنید.')
+    if (m.includes('forbidden')) return err('حذف مدیر کل ممکن نیست.')
+    if (m.includes('not_found')) return err('کاربر پیدا نشد.', 404)
+    return err('حذف ناموفق بود: ' + m, 500)
+  }
+
+  const { error: authError } = await db.auth.admin.updateUserById(id, {
+    email: `deleted-${id.slice(0, 8)}@tahod.local`,
+    ban_duration: '876000h',
+  })
+  if (authError) {
+    return NextResponse.json({ ok: true, warning: 'حساب غیرفعال شد، اما قفل ورود کامل نشد: ' + authError.message })
+  }
+  return NextResponse.json({ ok: true })
+}

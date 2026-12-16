@@ -33,7 +33,7 @@ export async function getMemberAccess(me: Me, memberId: string): Promise<MemberA
     }
   }
   if (rows.some((r) => r.is_introducer)) {
-    return { kind: 'introducer', canManage: false, canAdd: true, canReports: false, canSettings: false }
+    return { kind: 'introducer', canManage: false, canAdd: false, canReports: false, canSettings: false }
   }
   return null
 }

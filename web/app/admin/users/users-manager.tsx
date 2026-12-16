@@ -86,6 +86,16 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
     )
   }
 
+  async function removeUser(u: U) {
+    if (
+      !window.confirm(
+        `کاربر «${u.full_name}» حذف شود؟ دیگر نمی‌تواند وارد برنامه شود، ارتباط‌های فعالش پایان می‌یابد و جلسه‌های آینده‌اش لغو می‌شود. سوابق می‌ماند.`
+      )
+    )
+      return
+    await call(`/api/admin/users/${u.id}`, 'DELETE', {}, 'کاربر حذف شد.')
+  }
+
   async function savePassword(id: string) {
     const ok = await call(`/api/admin/users/${id}`, 'PATCH', { password: newPass }, 'رمز جدید ثبت شد.')
     if (ok) {
@@ -203,6 +213,13 @@ export default function UsersManager({ users, currentId }: { users: U[]; current
                     className="rounded-xl border border-brand-200 px-3 py-1.5 text-sm hover:bg-brand-50"
                   >
                     رمز جدید
+                  </button>
+                  <button
+                    onClick={() => removeUser(u)}
+                    disabled={busy}
+                    className="rounded-xl border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-60"
+                  >
+                    حذف کاربر
                   </button>
                 </>
               )}

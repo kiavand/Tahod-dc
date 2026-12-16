@@ -8,14 +8,23 @@ const vazir = Vazirmatn({
   display: 'swap',
 })
 
+const NAME = 'تعهد و برنامه‌ریزی'
+
 export const metadata: Metadata = {
-  title: 'تعهد و برنامه‌ریزی',
-  description: 'مدیریت تعهدات، جلسات و عملکرد تیم',
+  title: NAME,
+  description: 'مدیریت جلسه‌ها و تعهدهای تیم',
+  applicationName: NAME,
+  appleWebApp: { capable: true, title: NAME, statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: '#4a5d23',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
