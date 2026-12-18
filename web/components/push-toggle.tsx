@@ -16,13 +16,32 @@ async function subscribeAndSave(reg: ServiceWorkerRegistration) {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   if (!pub) throw new Error('missing_key')
   let sub = await reg.pushManager.getSubscription()
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pub) })
+  if (!sub) {
+    try {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pub) })
+    } catch {
+      throw new Error('subscribe_failed')
+    }
+  }
   const res = await fetch('/api/push/subscribe', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(sub.toJSON()),
   })
-  if (!res.ok) throw new Error('save_failed')
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}))
+    throw new Error('save_failed:' + (d.error ?? res.status))
+  }
+}
+
+function explain(e: unknown) {
+  const m = e instanceof Error ? e.message : ''
+  if (m === 'subscribe_failed')
+    return 'گوشی نتوانست به سرویس اعلان وصل شود. اگر VPN دارید روشن کنید و دوباره امتحان کنید. اگر نشد، پیام‌ها را از صفحه‌ی «پیام‌ها» ببینید.'
+  if (m === 'missing_key')
+    return 'کلید اعلان در برنامه تنظیم نشده است (متغیر NEXT_PUBLIC_VAPID_PUBLIC_KEY در Vercel).'
+  if (m.startsWith('save_failed:')) return 'ثبت اعلان روی سرور ناموفق بود: ' + m.replace('save_failed:', '')
+  return 'خطای ناشناخته در فعال‌سازی اعلان.'
 }
 
 export default function PushToggle() {
@@ -72,11 +91,8 @@ export default function PushToggle() {
       await subscribeAndSave(reg)
       setState('on')
       setMsg({ ok: true, text: 'اعلان‌ها فعال شد. برای اطمینان «اعلان آزمایشی» را بزنید.' })
-    } catch {
-      setMsg({
-        ok: false,
-        text: 'اتصال به سرویس اعلان گوشی برقرار نشد. اگر VPN دارید روشن کنید و دوباره امتحان کنید. اگر نشد، پیام‌ها را از صفحه‌ی «پیام‌ها» ببینید.',
-      })
+    } catch (e) {
+      setMsg({ ok: false, text: explain(e) })
     } finally {
       setBusy(false)
     }
@@ -89,7 +105,8 @@ export default function PushToggle() {
       const res = await fetch('/api/push/test', { method: 'POST' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) setMsg({ ok: false, text: data.error || 'ارسال آزمایشی ناموفق بود.' })
-      else if (data.sent > 0) setMsg({ ok: true, text: 'اعلان آزمایشی فرستاده شد. اگر روی گوشی دیده نشد، برای ما بنویسید.' })
+      else if (data.sent > 0)
+        setMsg({ ok: true, text: 'اعلان آزمایشی فرستاده شد. اگر روی گوشی دیده نشد، برای ما بنویسید.' })
       else setMsg({ ok: false, text: 'ارسال نشد: ' + (data.lastError || 'خطای نامشخص') })
     } catch {
       setMsg({ ok: false, text: 'اتصال برقرار نشد.' })

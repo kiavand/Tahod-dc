@@ -15,9 +15,7 @@ export async function proxy(request: NextRequest) {
         setAll(list) {
           list.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({ request })
-          list.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          )
+          list.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
       },
     }
@@ -38,5 +36,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|apple-touch-icon.png|api/cron/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 }

@@ -61,6 +61,7 @@ export default function SettingsForm({ values }: { values: Record<string, unknow
   const [tr1, setTr1] = useState(tr[0] ?? '12:00')
   const [tr2, setTr2] = useState(tr[1] ?? '')
   const [mins, setMins] = useState(String(num(values.meeting_reminder_minutes, 15)))
+  const [coord, setCoord] = useState(String(num(values.coordination_reminder_hours, 3)))
   const [ws, setWs] = useState(num(values.work_start_hour, 7))
   const [we, setWe] = useState(num(values.work_end_hour, 24))
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -76,6 +77,11 @@ export default function SettingsForm({ values }: { values: Record<string, unknow
       setMsg({ ok: false, text: 'یادآوری قبل از جلسه باید بین ۵ تا ۱۲۰ دقیقه باشد.' })
       return
     }
+    const ch = Number(coord)
+    if (!Number.isInteger(ch) || ch < 0 || ch > 12) {
+      setMsg({ ok: false, text: 'فاصله‌ی یادآوری هماهنگی باید بین ۰ تا ۱۲ ساعت باشد (۰ یعنی خاموش).' })
+      return
+    }
     setBusy(true)
     setMsg(null)
     const { error } = await createClient().rpc('save_app_settings', {
@@ -85,6 +91,7 @@ export default function SettingsForm({ values }: { values: Record<string, unknow
         avail_reminder_times: [ar1, ar2].filter(Boolean),
         reminder_times: [tr1, tr2].filter(Boolean),
         meeting_reminder_minutes: m,
+        coordination_reminder_hours: Number(coord),
         work_start_hour: ws,
         work_end_hour: we,
       },
@@ -144,6 +151,24 @@ export default function SettingsForm({ values }: { values: Record<string, unknow
           dir="ltr"
           className={`${selectCls} text-left`}
         />
+      </section>
+
+      <section className={box}>
+        <h2 className="font-bold text-brand-700">جمعه: یادآوری هماهنگی جلسه</h2>
+        <label className="block text-sm">هر چند ساعت یک بار (۰ یعنی خاموش)</label>
+        <input
+          type="number"
+          min={0}
+          max={12}
+          value={coord}
+          onChange={(e) => setCoord(e.target.value)}
+          dir="ltr"
+          className={`${selectCls} text-left`}
+        />
+        <p className="text-xs text-brand-600">
+          از لحظه‌ای که ساعت‌های بالاسری مسئول ثبت شد، برای هر عضو (و معرفش) که هنوز جلسه ندارد، جمعه به این فاصله
+          یادآوری فرستاده می‌شود.
+        </p>
       </section>
 
       <section className={box}>
